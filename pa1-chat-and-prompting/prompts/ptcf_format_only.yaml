@@ -1,0 +1,11 @@
+name: ptcf_format_only
+version: '1.0'
+model: databricks-gemma-3-12b
+description: 'Part 3 prompt variant: ptcf_format_only'
+template: '**Format:**
+
+  Return only a valid JSON object. Use Record-ID strings as keys and Sector strings
+  as values. Do not include markdown, explanation, comments, or extra fields.
+
+
+  **Input:** {{ user_input }}'

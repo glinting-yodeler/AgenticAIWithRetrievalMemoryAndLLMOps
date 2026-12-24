@@ -1,0 +1,51 @@
+name: strategy_few_shot
+version: '1.0'
+model: databricks-gemma-3-12b
+description: 'Part 3 strategy prompt: few shot'
+template: '**Task:**
+
+  Find the Sector value for each requested Record-ID in the provided haystack. Return
+  the exact Record-ID to Sector mapping. Every target Record-ID must appear exactly
+  once in the output.
+
+
+
+  **Examples:**
+
+
+  Example 1 input:
+
+  Target Record-IDs: ["8936033d"]
+
+  Record:
+
+  Record-ID: 8936033d | Clearance: 1 | Sector: 0e1b99
+
+
+  Example 1 output:
+
+  {"8936033d": "0e1b99"}
+
+
+  Example 2 input:
+
+  Target Record-IDs: ["530a35db"]
+
+  Record:
+
+  Record-ID: 530a35db | Clearance: 3 | Sector: a98fc1
+
+
+  Example 2 output:
+
+  {"530a35db": "a98fc1"}
+
+
+  Now solve the real input below.
+
+  Return only the JSON object for the real input. Do not include the example Record-IDs
+  in the final answer.
+
+
+
+  **Input:** {{ user_input }}'

@@ -1,0 +1,12 @@
+name: ptcf_context_only
+version: '1.0'
+model: databricks-gemma-3-12b
+description: 'Part 3 prompt variant: ptcf_context_only'
+template: '**Context:**
+
+  The haystack contains many records with this format: ''Record-ID: <id> | Clearance:
+  <number> | Sector: <sector>''. Only use records from the haystack. Do not invent
+  missing IDs or sectors. The requested IDs are listed in the user input.
+
+
+  **Input:** {{ user_input }}'

@@ -1,0 +1,22 @@
+name: strategy_cot
+version: '1.0'
+model: databricks-gemma-3-12b
+description: 'Part 3 strategy prompt: chain of thought'
+template: 'Before producing the final JSON, write a short reasoning section explaining
+  how you matched the requested Record-IDs to records in the haystack.
+
+  Then write a line exactly equal to FINAL_JSON: and put the final JSON object on
+  the next line.
+
+  The final JSON object must use Record-ID strings as keys and Sector strings as values.
+
+
+
+  **Task:**
+
+  Find the Sector value for each requested Record-ID in the provided haystack. Return
+  the exact Record-ID to Sector mapping. Every target Record-ID must appear exactly
+  once in the output.
+
+
+  **Input:** {{ user_input }}'

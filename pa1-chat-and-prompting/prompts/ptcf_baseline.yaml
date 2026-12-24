@@ -1,0 +1,5 @@
+name: ptcf_baseline
+version: '1.0'
+model: databricks-gemma-3-12b
+description: 'Part 3 prompt variant: ptcf_baseline'
+template: '**Input:** {{ user_input }}'

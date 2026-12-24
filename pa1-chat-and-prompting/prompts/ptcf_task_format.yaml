@@ -1,0 +1,18 @@
+name: ptcf_task_format
+version: '1.0'
+model: databricks-gemma-3-12b
+description: 'Part 3 prompt variant: ptcf_task_format'
+template: '**Task:**
+
+  Find the Sector value for each requested Record-ID in the provided haystack. Return
+  the exact Record-ID to Sector mapping. Every target Record-ID must appear exactly
+  once in the output.
+
+
+  **Format:**
+
+  Return only a valid JSON object. Use Record-ID strings as keys and Sector strings
+  as values. Do not include markdown, explanation, comments, or extra fields.
+
+
+  **Input:** {{ user_input }}'
