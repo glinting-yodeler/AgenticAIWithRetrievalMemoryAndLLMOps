@@ -1,0 +1,126 @@
+# Bonus A — CI/CD pipeline (.github/workflows/deploy.yml)
+#
+# TODO: Implement a lint -> test -> deploy workflow.
+#   - lint:   ruff check on agent/ and client/
+#   - test:   a smoke test that imports and compiles the graph
+#   - deploy: ONLY on push to main; log the model, register a new UC version,
+#             and update the serving endpoint. Use GitHub Secrets for
+#             DATABRICKS_HOST / DATABRICKS_TOKEN. Add a workflow_dispatch trigger.
+
+name: deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# The workflow only needs to read repository contents. Deployment credentials
+# are injected into the deploy job from GitHub Secrets below.
+permissions:
+  contents: read
+
+# Do not let two commits update the same serving endpoint simultaneously.
+concurrency:
+  group: pa4-document-analyst-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      # TODO: install uv, sync deps, run `ruff check` and the smoke test
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install project and development dependencies
+        run: uv sync --locked --extra dev
+
+      - name: Lint application code
+        run: uv run ruff check agent/ client/ rag/ deployment/ tests/ config.py
+
+      - name: Run offline tests
+        run: uv run pytest -q
+
+  deploy:
+    needs: lint-and-test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      # Required credentials: configure these as GitHub Actions repository secrets.
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+      DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+
+      # Non-secret settings may be overridden with GitHub repository variables.
+      DATABRICKS_MODEL: ${{ vars.DATABRICKS_MODEL || 'databricks-meta-llama-3-3-70b-instruct' }}
+      EMBEDDINGS_ENDPOINT: ${{ vars.EMBEDDINGS_ENDPOINT || 'databricks-gte-large-en' }}
+      UC_CATALOG: ${{ vars.UC_CATALOG || 'workspace' }}
+      UC_SCHEMA: ${{ vars.UC_SCHEMA || 'default' }}
+      VECTOR_SEARCH_ENDPOINT: ${{ vars.VECTOR_SEARCH_ENDPOINT || 'ibrahim-vs-endpoint' }}
+      VECTOR_SEARCH_INDEX: ${{ vars.VECTOR_SEARCH_INDEX || 'workspace.default.ibrahim_analyst_index' }}
+      SERVING_ENDPOINT_NAME: ${{ vars.SERVING_ENDPOINT_NAME || 'ibrahim-document-analyst' }}
+      SECRET_SCOPE: ${{ vars.SECRET_SCOPE || 'cs4603-deploy' }}
+    steps:
+      - uses: actions/checkout@v4
+      # TODO: install deps and run `python deployment/deploy.py` with secrets
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install deployment dependencies
+        run: uv sync --locked
+
+      - name: Validate deployment configuration
+        shell: bash
+        run: |
+          required=(
+            DATABRICKS_HOST DATABRICKS_TOKEN DATABRICKS_MODEL
+            EMBEDDINGS_ENDPOINT UC_CATALOG UC_SCHEMA
+            VECTOR_SEARCH_ENDPOINT VECTOR_SEARCH_INDEX SERVING_ENDPOINT_NAME
+          )
+          for name in "${required[@]}"; do
+            if [[ -z "${!name:-}" ]]; then
+              echo "Missing required deployment setting: ${name}" >&2
+              exit 1
+            fi
+          done
+          echo "Deployment configuration is present; secret values were not printed."
+
+      - name: Log, register, and deploy the model
+        run: uv run python deployment/deploy.py
+
+      - name: Print deployed model version and endpoint status
+        run: |
+          uv run python - <<'PY'
+          import os
+
+          from databricks.sdk import WorkspaceClient
+
+          endpoint_name = os.environ["SERVING_ENDPOINT_NAME"]
+          endpoint = WorkspaceClient().serving_endpoints.get(endpoint_name)
+          entities = endpoint.config.served_entities or []
+          if not entities:
+              raise RuntimeError(f"Endpoint {endpoint_name!r} has no served model")
+          entity = entities[0]
+          ready = getattr(endpoint.state.ready, "value", endpoint.state.ready)
+          print(f"Deployed model: {entity.entity_name} version {entity.entity_version}")
+          print(f"Endpoint status: {endpoint_name} -> {ready}")
+          if str(ready).upper() != "READY":
+              raise RuntimeError(f"Endpoint did not finish in READY state: {ready}")
+          PY
