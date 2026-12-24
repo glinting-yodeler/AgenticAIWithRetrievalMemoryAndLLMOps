@@ -1,0 +1,2 @@
+# Bonus C — run the GIVEN MCP tools as a standalone Databricks App.
+command: ["python", "deployment/mcp_app/app.py"]
