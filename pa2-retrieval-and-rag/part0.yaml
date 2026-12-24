@@ -1,0 +1,24 @@
+commands:
+  - |
+    CREATE EXTENSION IF NOT EXISTS vector;
+  - |
+    CREATE TABLE documents (
+      id serial PRIMARY KEY,
+      label text,
+      emb vector(3)
+    );
+  - |
+    BEGIN;
+    INSERT INTO documents (label, emb) VALUES ('x_axis', '[1,0,0]');
+    INSERT INTO documents (label, emb) VALUES ('y_axis', '[0,1,0]');
+    INSERT INTO documents (label, emb) VALUES ('off_axis', '[0.2,0.3,0.4]');
+    COMMIT;
+  - |
+    \d documents
+  - |
+    SELECT label, emb <=> '[0.1, 0.2, 0.3]'::vector AS distance
+    FROM documents
+    ORDER BY distance
+    LIMIT 1;
+  - |
+    DROP TABLE IF EXISTS documents;
